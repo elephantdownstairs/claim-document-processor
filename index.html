@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claim Document Processor</title>
+<meta name="description" content="Offline-capable claim document processor for segregating and renaming files">
+
+```
+<!-- PWA Meta Tags -->
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIkNsYWltIERvY3VtZW50IFByb2Nlc3NvciIsCiAgInNob3J0X25hbWUiOiAiQ2xhaW1Qcm9jZXNzb3IiLAogICJkZXNjcmlwdGlvbiI6ICJPZmZsaW5lLWNhcGFibGUgY2xhaW0gZG9jdW1lbnQgcHJvY2Vzc29yIiwKICAic3RhcnRfdXJsIjogIi4vIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjZmZmZmZmIiwKICAidGhlbWVfY29sb3IiOiAiIzI1NjNlYiIsCiAgImljb25zIjogWwogICAgewogICAgICAic3JjIjogImRhdGE6aW1hZ2Uvc3ZnK3htbDtiYXNlNjQsUEhOMlp5QjRiV3h1Y3owbmFIUjBjRG92TDNkM2R5NTNNeTV2Y21jdk1qQXdNQzl6ZG1jbklIWnBaWGRDYjNnOUp6QWdNQ0F4T1RJZ01Ua3lKeUIzYVdSMGFEMG5NVGt5SnlCb1pXbG5hSFE5SjFGNU1TY2dhV1E5SjBGc2NuSmhkSE5wY21Vek5XUWdNV05rT1RNMU5TY2dQaUE4Y21WamRDQjNhV1IwYUQwbk1Ua3lKeUJvWldsbmFIUTlKekU1TWljZ1ptbHNiRDBuSXpJMU5qTmxZaWNnTHo0Z1BHY2dhV1E5SjAxdGNtRm5abWhJYjJkblpucGFjeWM4WEM5bklENG5QQzl6ZG1jKyIsCiAgICAgICJzaXplcyI6ICIxOTJ4MTkyIiwKICAgICAgInR5cGUiOiAiaW1hZ2Uvc3ZnK3htbCIKICAgIH0sCiAgICB7CiAgICAgICJzcmMiOiAiZGF0YTppbWFnZS9zdmcreG1sO2Jhc2U2NCxQSE4yWnlCNGJXeHVjejBuYUhSMGNEb3ZMMmQzZHk1M015NXZjbWN2TWpBd01DOXpkbWNuSUhabGNuTnBiMjQ5SnpFdU1TY2dkbWxsZDBKdmVEMG5NQ0F3SURRMU9DQTBOVGduSUhkcFpIUm9QU2MwTlRnbklHaGxhV2RvZEQwblF6azVJaTRuWHo0Z1BISmxZM1FnZUcwblEwZzFOaUZyWmtFcE15NTFPQ0J5Y1hrOU5qRXVNeTQzV2kwdU55NHdOUzB1TmkwdU1UYzNTRE0xUTAwME16QXVZbUpzUXpRMU9DNDNPRVEwTlRndU56aERRelExT0M0Mk55UXlOT3cxT0M0MlpEcElVUzQwUlRjMU5YQWdNVE14TG5NeU9EWkJNams1U1N4dU4zQWdNREEzVFROdWNrc2dNamcyTXlBeE5qQXVOaTVxV25jdE5qa3VOU0JOUVVWeU5qQXVORGRzTFRrdU4zRkVlRVp6WnlCMGIxVWdNVFUzTGpRMkxqTXhJaUVxYWpBeE4zQWdNREEzWWxVaE9UUXVObEVnTURFMVV6Y2dNeUF2VWc9PSIsCiAgICAgICJzaXplcyI6ICI1MTJ4NTEyIiwKICAgICAgInR5cGUiOiAiaW1hZ2Uvc3ZnK3htbCIKICAgIH0KICBdLAogICJjYXRlZ29yaWVzIjogWyJidXNpbmVzcyIsICJwcm9kdWN0aXZpdHkiXSwKICAib3JpZW50YXRpb24iOiAicG9ydHJhaXQiCn0=">
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        color: #374151;
+    }
+
+    .app-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+        min-height: 100vh;
+    }
+
+    .header {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 30px;
+        margin-bottom: 30px;
+        text-align: center;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .header h1 {
+        font-size: 2.5rem;
+        color: #1f2937;
+        margin-bottom: 10px;
+        font-weight: 700;
+    }
+
+    .header p {
+        color: #6b7280;
+        font-size: 1.1rem;
+    }
+
+    .main-panel {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .upload-zone {
+        border: 3px dashed #d1d5db;
+        border-radius: 15px;
+        padding: 60px 30px;
+        text-align: center;
+        background: #f9fafb;
+        margin-bottom: 30px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+        border-color: #2563eb;
+        background: #eff6ff;
+        transform: scale(1.02);
+    }
+
+    .upload-icon {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        color: #6b7280;
+    }
+
+    .upload-text {
+        font-size: 1.25rem;
+        color: #374151;
+        margin-bottom: 10px;
+    }
+
+    .upload-subtext {
+        color: #6b7280;
+        font-size: 0.95rem;
+    }
+
+    .file-input {
+        display: none;
+    }
+
+    .btn {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .btn-secondary {
+        background: linear-gradient(135deg, #6b7280, #4b5563);
+    }
+
+    .btn-success {
+        background: linear-gradient(135deg, #10b981, #059669);
+    }
+
+    .btn-danger {
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+    }
+
+    .file-list {
+        margin-top: 30px;
+    }
+
+    .file-item {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 15px;
+        border: 2px solid #e5e7eb;
+        transition: all 0.3s ease;
+    }
+
+    .file-item:hover {
+        border-color: #2563eb;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .file-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .file-name {
+        font-weight: 600;
+        color: #1f2937;
+        font-size: 1.1rem;
+    }
+
+    .file-size {
+        color: #6b7280;
+        font-size: 0.9rem;
+    }
+
+    .file-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr 150px;
+        gap: 15px;
+        align-items: center;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 5px;
+        font-size: 0.9rem;
+    }
+
+    .form-input, .form-select {
+        padding: 10px 12px;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: border-color 0.3s ease;
+    }
+
+    .form-input:focus, .form-select:focus {
+        outline: none;
+        border-color: #2563eb;
+    }
+
+    .category-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .category-claim-form {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .category-verification-slip {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .category-supporting-document {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .category-unknown {
+        background: #f3f4f6;
+        color: #6b7280;
+    }
+
+    .processing-status {
+        margin-top: 30px;
+        padding: 20px;
+        background: #f8fafc;
+        border-radius: 12px;
+        border-left: 4px solid #2563eb;
+    }
+
+    .status-complete {
+        border-left-color: #10b981;
+        background: #ecfdf5;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 15px;
+        margin-top: 30px;
+        flex-wrap: wrap;
+    }
+
+    .results-summary {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 20px;
+        border: 2px solid #e5e7eb;
+    }
+
+    .folder-preview {
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 15px;
+        margin: 10px 0;
+    }
+
+    .folder-title {
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 10px;
+        font-size: 1.1rem;
+    }
+
+    .file-preview {
+        padding: 8px 12px;
+        background: white;
+        border-radius: 6px;
+        margin: 5px 0;
+        border-left: 3px solid #2563eb;
+        font-family: 'Courier New', monospace;
+        font-size: 0.9rem;
+    }
+
+    .offline-indicator {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #059669;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        z-index: 1000;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .offline-indicator.offline {
+        background: #dc2626;
+        opacity: 1;
+    }
+
+    .offline-indicator.online {
+        opacity: 1;
+    }
+
+    @media (max-width: 768px) {
+        .file-controls {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+        }
+
+        .app-container {
+            padding: 15px;
+        }
+    }
+
+    .progress-bar {
+        width: 100%;
+        height: 8px;
+        background: #e5e7eb;
+        border-radius: 4px;
+        overflow: hidden;
+        margin: 10px 0;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #2563eb, #1d4ed8);
+        transition: width 0.3s ease;
+        width: 0%;
+    }
+</style>
+
+```
+
+</head>
+<body>
+<div class="offline-indicator" id="offlineIndicator">
+<span id="connectionStatus">🟢 Online</span>
+</div>
+
+```
+<div class="app-container">
+    <header class="header">
+        <h1>📋 Claim Document Processor</h1>
+        <p>Segregate and rename claim documents with 8-digit ID extraction</p>
+    </header>
+
+    <main class="main-panel">
+        <div class="upload-zone" id="uploadZone">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drop files here or click to browse</div>
+            <div class="upload-subtext">Supports Excel, PDF, images, and other document formats</div>
+            <input type="file" id="fileInput" class="file-input" multiple accept="*/*">
+        </div>
+
+        <div id="fileList" class="file-list" style="display: none;"></div>
+
+        <div id="processingStatus" class="processing-status" style="display: none;">
+            <h3>Processing Status</h3>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p id="statusText">Ready to process files...</p>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn" id="processBtn" style="display: none;" onclick="processAllFiles()">
+                🔄 Process All Files
+            </button>
+            <button class="btn btn-success" id="downloadBtn" style="display: none;" onclick="downloadResults()">
+                📥 Download Organized Files
+            </button>
+            <button class="btn btn-secondary" onclick="resetApp()">
+                🔄 Reset
+            </button>
+        </div>
+
+        <div id="resultsPreview" style="display: none;"></div>
+    </main>
+</div>
+
+<!-- Include JSZip for creating zip files -->
+<script src="<https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js>"></script>
+<!-- Include SheetJS for Excel processing -->
+<script src="<https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js>"></script>
+
+<script>
+    // Global variables
+    let uploadedFiles = [];
+    let processedFiles = [];
+    let currentIdCounter = {};
+
+    // Service Worker Registration
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', async () => {
+            try {
+                const registration = await navigator.serviceWorker.register('data:application/javascript;base64,' + btoa(`
+                    const CACHE_NAME = 'claim-processor-v1.0.0';
+                    const CACHE_URLS = ['./'];
+
+                    self.addEventListener('install', (event) => {
+                        console.log('Service Worker: Installing...');
+                        event.waitUntil(
+                            caches.open(CACHE_NAME)
+                                .then((cache) => cache.addAll(CACHE_URLS))
+                                .then(() => self.skipWaiting())
+                        );
+                    });
+
+                    self.addEventListener('activate', (event) => {
+                        event.waitUntil(self.clients.claim());
+                    });
+
+                    self.addEventListener('fetch', (event) => {
+                        event.respondWith(
+                            caches.match(event.request)
+                                .then((response) => response || fetch(event.request))
+                        );
+                    });
+                `));
+                console.log('Service Worker registered successfully');
+            } catch (error) {
+                console.log('Service Worker registration failed:', error);
+            }
+        });
+    }
+
+    // Online/Offline status
+    function updateConnectionStatus() {
+        const indicator = document.getElementById('offlineIndicator');
+        const status = document.getElementById('connectionStatus');
+
+        if (navigator.onLine) {
+            indicator.className = 'offline-indicator online';
+            status.textContent = '🟢 Online';
+            setTimeout(() => indicator.classList.remove('online'), 2000);
+        } else {
+            indicator.className = 'offline-indicator offline';
+            status.textContent = '🔴 Offline';
+        }
+    }
+
+    window.addEventListener('online', updateConnectionStatus);
+    window.addEventListener('offline', updateConnectionStatus);
+
+    // File upload handling
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+
+    uploadZone.addEventListener('click', () => fileInput.click());
+
+    uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+    });
+
+    uploadZone.addEventListener('dragleave', () => {
+        uploadZone.classList.remove('dragover');
+    });
+
+    uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+        handleFiles(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        handleFiles(e.target.files);
+    });
+
+    function handleFiles(files) {
+        uploadedFiles = Array.from(files);
+        renderFileList();
+        document.getElementById('processBtn').style.display = 'inline-block';
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function detectFileCategory(file) {
+        const name = file.name.toLowerCase();
+        const ext = name.split('.').pop();
+
+        // Excel files (likely claim forms)
+        if (['xlsx', 'xls', 'xlsm'].includes(ext)) {
+            return 'claim-form';
+        }
+
+        // PDFs could be verification slips
+        if (ext === 'pdf') {
+            // Check if filename contains verification-related keywords
+            if (name.includes('verification') || name.includes('slip') || name.includes('verify')) {
+                return 'verification-slip';
+            }
+            return 'supporting-document';
+        }
+
+        // Images are usually supporting documents
+        if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tiff', 'webp'].includes(ext)) {
+            return 'supporting-document';
+        }
+
+        return 'unknown';
+    }
+
+    function extractIdFromFilename(filename) {
+        // Look for 8-digit pattern in filename
+        const idMatch = filename.match(/\\b\\d{8}\\b/);
+        return idMatch ? idMatch[0] : '';
+    }
+
+    function renderFileList() {
+        const fileList = document.getElementById('fileList');
+        fileList.style.display = 'block';
+
+        fileList.innerHTML = uploadedFiles.map((file, index) => {
+            const category = detectFileCategory(file);
+            const extractedId = extractIdFromFilename(file.name);
+
+            return `
+                <div class="file-item">
+                    <div class="file-header">
+                        <div>
+                            <div class="file-name">${file.name}</div>
+                            <div class="file-size">${formatFileSize(file.size)}</div>
+                        </div>
+                    </div>
+                    <div class="file-controls">
+                        <div class="form-group">
+                            <label class="form-label">8-Digit ID</label>
+                            <input type="text" class="form-input" value="${extractedId}"
+                                   onchange="updateFileId(${index}, this.value)"
+                                   pattern="\\\\d{8}" maxlength="8" placeholder="00000000">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" onchange="updateFileCategory(${index}, this.value)">
+                                <option value="claim-form" ${category === 'claim-form' ? 'selected' : ''}>Claim Form</option>
+                                <option value="verification-slip" ${category === 'verification-slip' ? 'selected' : ''}>Verification Slip</option>
+                                <option value="supporting-document" ${category === 'supporting-document' ? 'selected' : ''}>Supporting Document</option>
+                            </select>
+                        </div>
+                        <div class="category-badge category-${category}">
+                            ${category.replace('-', ' ').toUpperCase()}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function updateFileId(index, value) {
+        if (!uploadedFiles[index].metadata) {
+            uploadedFiles[index].metadata = {};
+        }
+        uploadedFiles[index].metadata.id = value;
+    }
+
+    function updateFileCategory(index, value) {
+        if (!uploadedFiles[index].metadata) {
+            uploadedFiles[index].metadata = {};
+        }
+        uploadedFiles[index].metadata.category = value;
+        renderFileList();
+    }
+
+    async function processAllFiles() {
+        const statusDiv = document.getElementById('processingStatus');
+        const progressFill = document.getElementById('progressFill');
+        const statusText = document.getElementById('statusText');
+
+        statusDiv.style.display = 'block';
+        processedFiles = [];
+        currentIdCounter = {};
+
+        for (let i = 0; i < uploadedFiles.length; i++) {
+            const file = uploadedFiles[i];
+            const progress = ((i + 1) / uploadedFiles.length) * 100;
+
+            progressFill.style.width = progress + '%';
+            statusText.textContent = `Processing ${file.name}...`;
+
+            await processFile(file);
+
+            // Small delay for UI feedback
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+
+        statusText.textContent = 'Processing complete!';
+        statusDiv.classList.add('status-complete');
+        document.getElementById('downloadBtn').style.display = 'inline-block';
+
+        renderResultsPreview();
+    }
+
+    async function processFile(file) {
+        const metadata = file.metadata || {};
+        const id = metadata.id || extractIdFromFilename(file.name);
+        const category = metadata.category || detectFileCategory(file);
+
+        if (!id || !/^\\d{8}$/.test(id)) {
+            console.warn(`Invalid ID for file: ${file.name}`);
+            return;
+        }
+
+        // Generate new filename
+        let newFilename;
+        const ext = file.name.split('.').pop();
+
+        switch (category) {
+            case 'claim-form':
+                newFilename = `${id}_claim_form.${ext}`;
+                break;
+            case 'verification-slip':
+                newFilename = `${id}_verification_slip.${ext}`;
+                break;
+            case 'supporting-document':
+                // Handle multiple supporting documents with same ID
+                const supportKey = `${id}_support`;
+                if (!currentIdCounter[supportKey]) {
+                    currentIdCounter[supportKey] = 1;
+                    newFilename = `${id}_support.${ext}`;
+                } else {
+                    currentIdCounter[supportKey]++;
+                    newFilename = `${id}_support${currentIdCounter[supportKey]}.${ext}`;
+                }
+                break;
+            default:
+                newFilename = file.name;
+        }
+
+        processedFiles.push({
+            originalFile: file,
+            originalName: file.name,
+            newName: newFilename,
+            category: category,
+            id: id,
+            folder: getFolderName(category)
+        });
+    }
+
+    function getFolderName(category) {
+        switch (category) {
+            case 'claim-form':
+                return 'claim form';
+            case 'verification-slip':
+                return 'verification slip';
+            case 'supporting-document':
+                return 'supporting document';
+            default:
+                return 'uncategorized';
+        }
+    }
+
+    function renderResultsPreview() {
+        const resultsDiv = document.getElementById('resultsPreview');
+        resultsDiv.style.display = 'block';
+
+        const folderGroups = {};
+        processedFiles.forEach(file => {
+            if (!folderGroups[file.folder]) {
+                folderGroups[file.folder] = [];
+            }
+            folderGroups[file.folder].push(file);
+        });
+
+        resultsDiv.innerHTML = `
+            <div class="results-summary">
+                <h3>📁 Organization Preview</h3>
+                <p>Files will be organized into ${Object.keys(folderGroups).length} folders:</p>
+                ${Object.entries(folderGroups).map(([folder, files]) => `
+                    <div class="folder-preview">
+                        <div class="folder-title">📂 ${folder}/ (${files.length} files)</div>
+                        ${files.slice(0, 5).map(file => `
+                            <div class="file-preview">${file.newName}</div>
+                        `).join('')}
+                        ${files.length > 5 ? `<div class="file-preview">... and ${files.length - 5} more files</div>` : ''}
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    async function downloadResults() {
+        const zip = new JSZip();
+
+        // Create folders and add files
+        const folderGroups = {};
+        processedFiles.forEach(file => {
+            if (!folderGroups[file.folder]) {
+                folderGroups[file.folder] = zip.folder(file.folder);
+            }
+            folderGroups[file.folder].file(file.newName, file.originalFile);
+        });
+
+        // Generate and download zip
+        try {
+            const content = await zip.generateAsync({type: "blob"});
+            const url = URL.createObjectURL(content);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'organized_claim_documents.zip';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Error creating zip file:', error);
+            alert('Error creating download. Please try again.');
+        }
+    }
+
+    function resetApp() {
+        uploadedFiles = [];
+        processedFiles = [];
+        currentIdCounter = {};
+
+        document.getElementById('fileList').style.display = 'none';
+        document.getElementById('processingStatus').style.display = 'none';
+        document.getElementById('resultsPreview').style.display = 'none';
+        document.getElementById('processBtn').style.display = 'none';
+        document.getElementById('downloadBtn').style.display = 'none';
+
+```
