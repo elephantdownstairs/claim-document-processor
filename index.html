@@ -308,7 +308,35 @@
             opacity: 1;
         }
 
-        @media (max-width: 768px) {
+        .upload-options {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .upload-options .btn {
+            margin: 0;
+        }
+
+        .id-status {
+            font-size: 0.8rem;
+            margin-top: 5px;
+            font-weight: 600;
+        }
+
+        .id-found {
+            color: #059669;
+        }
+
+        .id-missing {
+            color: #dc2626;
+        }
+
+        .id-manual {
+            color: #d97706;
+        }
             .file-controls {
                 grid-template-columns: 1fr;
                 gap: 10px;
@@ -358,9 +386,18 @@
         <main class="main-panel">
             <div class="upload-zone" id="uploadZone">
                 <div class="upload-icon">📁</div>
-                <div class="upload-text">Drop files here or click to browse</div>
-                <div class="upload-subtext">Supports Excel, PDF, images, and other document formats</div>
+                <div class="upload-text">Drop files/folders here or click to browse</div>
+                <div class="upload-subtext">Supports ZIP files, entire folders, Excel, PDF, images, and other formats</div>
                 <input type="file" id="fileInput" class="file-input" multiple accept="*/*">
+                <input type="file" id="folderInput" class="file-input" webkitdirectory directory multiple>
+                <div class="upload-options">
+                    <button type="button" class="btn" onclick="document.getElementById('fileInput').click()">
+                        📄 Select Files
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('folderInput').click()">
+                        📁 Select Folder
+                    </button>
+                </div>
             </div>
 
             <div id="fileList" class="file-list" style="display: none;"></div>
@@ -456,8 +493,14 @@
         // File upload handling
         const uploadZone = document.getElementById('uploadZone');
         const fileInput = document.getElementById('fileInput');
+        const folderInput = document.getElementById('folderInput');
 
-        uploadZone.addEventListener('click', () => fileInput.click());
+        uploadZone.addEventListener('click', (e) => {
+            // Don't trigger if clicking on buttons
+            if (e.target.tagName !== 'BUTTON') {
+                fileInput.click();
+            }
+        });
 
         uploadZone.addEventListener('dragover', (e) => {
             e.preventDefault();
@@ -478,10 +521,49 @@
             handleFiles(e.target.files);
         });
 
-        function handleFiles(files) {
-            uploadedFiles = Array.from(files);
+        folderInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        async function handleFiles(files) {
+            const allFiles = [];
+            
+            for (let file of files) {
+                if (file.name.toLowerCase().endsWith('.zip')) {
+                    // Handle ZIP files
+                    try {
+                        const zipFiles = await extractZipFiles(file);
+                        allFiles.push(...zipFiles);
+                    } catch (error) {
+                        console.error('Error extracting ZIP:', error);
+                        // Add the ZIP file itself if extraction fails
+                        allFiles.push(file);
+                    }
+                } else {
+                    allFiles.push(file);
+                }
+            }
+            
+            uploadedFiles = allFiles;
             renderFileList();
             document.getElementById('processBtn').style.display = 'inline-block';
+        }
+
+        async function extractZipFiles(zipFile) {
+            const zip = new JSZip();
+            const zipContent = await zip.loadAsync(zipFile);
+            const extractedFiles = [];
+            
+            for (let [relativePath, zipEntry] of Object.entries(zipContent.files)) {
+                if (!zipEntry.dir) { // Only files, not directories
+                    const blob = await zipEntry.async('blob');
+                    const fileName = relativePath.split('/').pop(); // Get just the filename
+                    const file = new File([blob], fileName, { type: blob.type });
+                    extractedFiles.push(file);
+                }
+            }
+            
+            return extractedFiles;
         }
 
         function formatFileSize(bytes) {
@@ -519,9 +601,34 @@
         }
 
         function extractIdFromFilename(filename) {
-            // Look for 8-digit pattern in filename
-            const idMatch = filename.match(/\b\d{8}\b/);
-            return idMatch ? idMatch[0] : '';
+            // Remove file extension for better matching
+            const nameWithoutExt = filename.replace(/\.[^/.]+$/, '');
+            
+            // Look for 8-digit pattern at the beginning (most common)
+            let idMatch = nameWithoutExt.match(/^(\d{8})/);
+            if (idMatch) return idMatch[1];
+            
+            // Look for 8-digit pattern anywhere in filename
+            idMatch = nameWithoutExt.match(/\b(\d{8})\b/);
+            if (idMatch) return idMatch[1];
+            
+            // Look for patterns like ID_12345678 or id12345678
+            idMatch = nameWithoutExt.match(/(?:id|ID)_?(\d{8})/);
+            if (idMatch) return idMatch[1];
+            
+            // Look for underscore separated 8-digit numbers
+            idMatch = nameWithoutExt.match(/_(\d{8})_?/);
+            if (idMatch) return idMatch[1];
+            
+            return '';
+        }
+
+        function getIdStatus(filename) {
+            const extractedId = extractIdFromFilename(filename);
+            if (extractedId) {
+                return { id: extractedId, status: 'found', message: '✅ ID found automatically' };
+            }
+            return { id: '', status: 'missing', message: '❌ No 8-digit ID detected' };
         }
 
         function renderFileList() {
@@ -530,7 +637,7 @@
             
             fileList.innerHTML = uploadedFiles.map((file, index) => {
                 const category = detectFileCategory(file);
-                const extractedId = extractIdFromFilename(file.name);
+                const idStatus = getIdStatus(file.name);
                 
                 return `
                     <div class="file-item">
@@ -543,9 +650,10 @@
                         <div class="file-controls">
                             <div class="form-group">
                                 <label class="form-label">8-Digit ID</label>
-                                <input type="text" class="form-input" value="${extractedId}" 
+                                <input type="text" class="form-input" value="${idStatus.id}" 
                                        onchange="updateFileId(${index}, this.value)"
                                        pattern="\\d{8}" maxlength="8" placeholder="00000000">
+                                <div class="id-status id-${idStatus.status}">${idStatus.message}</div>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Category</label>
@@ -569,6 +677,7 @@
                 uploadedFiles[index].metadata = {};
             }
             uploadedFiles[index].metadata.id = value;
+            uploadedFiles[index].metadata.manualId = true; // Mark as manually entered
         }
 
         function updateFileCategory(index, value) {
